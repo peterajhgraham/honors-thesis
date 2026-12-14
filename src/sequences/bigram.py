@@ -49,12 +49,12 @@ def generate_bigram_sequence(n_tokens=5, seqlen=1000, sparsity=0):
     sequence = np.zeros(seqlen, dtype=int)
 
     # Sample initial token
-    sequence[0] = np.random.choice(n_tokens, 1, p=probs_initial) + 1
+    sequence[0] = np.random.choice(n_tokens, p=probs_initial) + 1
 
     # Generate subsequent samples
     for pos in range(1, seqlen):
         sequence[pos] = np.random.choice(
-            n_tokens, 1, p=probs_cond[(sequence[pos - 1] - 1), :]
+            n_tokens, p=probs_cond[sequence[pos - 1] - 1]
         ) + 1
 
     # Make some tokens zero (sparsity)
