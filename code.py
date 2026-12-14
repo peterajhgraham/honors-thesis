@@ -24,11 +24,11 @@ def generate_bigram_sequence(n_tokens = 5, seqlen = 1000, sparsity = 0):
     sequence = np.zeros(seqlen,dtype=int)
 
     # Sample initial token
-    sequence[0] = np.random.choice(n_tokens, 1, p = probs_initial)+1
+    sequence[0] = np.random.choice(n_tokens, p=probs_initial) + 1
 
     # Generate subsequent samples
     for pos in range(1, seqlen):
-        sequence[pos] = np.random.choice(n_tokens, 1, p = probs_cond[(sequence[pos-1]-1),:])+1
+        sequence[pos] = np.random.choice(n_tokens, p=probs_cond[sequence[pos - 1] - 1]) + 1
 
     # Make some tokens zero
     mask = np.random.rand(seqlen) < sparsity
@@ -76,7 +76,7 @@ print(abs(empirical_prob - probs_cond)/probs_cond)
 # If all 4 tests pass, print "All tests passed!"
 print("All tests passed!")
 
-~~~
+# %%
 
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -97,7 +97,7 @@ plot_heatmap(probs_cond, title="Conditional Probability Heatmap", x_labels=label
 
 # *** Add both Bigram_Unit_Test & Heatmap to github models if needed ***
 
-~~~
+# %%
 
 # Write a small python program, using Numpy, which computes this gradient, using only linear algebra and hand-coded derivative calculations
 # Loop over this program to perform gradient descent on the network and plot the loss over all epochs/iterations (100)
@@ -162,7 +162,7 @@ plt.show()
 # Print the final optimized weights
 print("Final optimized weights:", optimized_W)
 
-~~~
+# %%
 
 import numpy as np
 import plotly.graph_objects as go
@@ -196,7 +196,7 @@ def visualize_3d_surface():
     fig.show()
 visualize_3d_surface()
 
-~~~
+# %%
 
 # Generate Synthetic EEG Data
 
@@ -237,7 +237,7 @@ plt.xlabel('Time (s)')
 plt.ylabel('Amplitude')
 plt.show()
 
-~~~
+# %%
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -330,10 +330,9 @@ plt.ylabel('Amplitude')
 plt.tight_layout()
 plt.show()
 
-~~~
+# %%
 
 # DWT Decomposition and Reconstruction
-!pip install PyWavelets
 import pywt
 
 def dwt_decompose_reconstruct(signal):
@@ -363,7 +362,7 @@ plt.ylabel('Amplitude')
 plt.tight_layout()
 plt.show()
 
-~~~
+# %%
 
 from scipy.signal import stft, istft
 
@@ -385,7 +384,7 @@ plt.xlabel('Time [sec]')
 plt.colorbar()
 plt.show()
 
-~~~
+# %%
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -460,7 +459,7 @@ plt.xlabel("Time (s)")
 plt.ylabel("Frequency (Hz)")
 plt.show()
 
-~~~
+# %%
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -555,7 +554,7 @@ plt.ylabel("Frequency (Hz)")
 plt.colorbar(label="Magnitude")
 plt.show()
 
-~~~
+# %%
 
 # Code to find the closest frequency indices in the STFT output for extracting relevant frequency bands
 
@@ -587,7 +586,7 @@ def event_combiner(power_detected):
 
 event_combiner(delta_power_detected)
 
-~~~
+# %%
 
 # ROC Analysis
 
@@ -916,7 +915,7 @@ def analyze_and_plot_results():
 # Run the analysis directly
 results_df, performance_summary = analyze_and_plot_results()
 
-~~~
+# %%
 
 # ROC Analysis - White Noise Version
 
@@ -1309,7 +1308,7 @@ def analyze_and_plot_results():
 # Run the analysis directly
 results_df, performance_summary = analyze_and_plot_results()
 
-~~~
+# %%
 
 # ROC Analysis - Pink Noise Version
 
@@ -1727,7 +1726,7 @@ def analyze_and_plot_results():
 # Run the analysis directly
 results_df, performance_summary = analyze_and_plot_results()
 
-~~~
+# %%
 
 # Imported Real EEG Data and transposed it so it now is one column by x rows
 import pandas as pd
@@ -1737,7 +1736,7 @@ if real_eeg_data.shape[0] == 1:
     real_eeg_data = real_eeg_data.T
 print(real_eeg_data.head())
 
-~~~
+# %%
 
 # ROC Analysis with Real EEG Data Layered as Pink Noise
 import numpy as np

@@ -42,15 +42,17 @@ honors-thesis/
 
 ## Quickstart
 
+Run these commands from the repository root:
+
 ```bash
 pip install -r requirements.txt
 
-python -m experiments.run_eeg_synthetic        # Generate + decompose a synthetic EEG signal
-python -m experiments.run_roc_white_noise      # ROC sweep under white Gaussian noise
-python -m experiments.run_roc_pink_noise       # ROC sweep under pink (1/f) noise
-python -m experiments.run_roc_real_eeg_noise   # ROC sweep with structured EEG-like noise
-python -m experiments.run_bigram               # Bigram sequence validation
-python -m experiments.run_gradient_descent     # Gradient descent demo + 3D loss surface
+python -m experiments.run_eeg_synthetic       # Generate + decompose a synthetic EEG signal
+python -m experiments.run_roc_white_noise     # ROC sweep under white Gaussian noise
+python -m experiments.run_roc_pink_noise      # ROC sweep under pink (1/f) noise
+python -m experiments.run_roc_real_eeg_noise  # ROC sweep with structured EEG-like noise
+python -m experiments.run_bigram              # Bigram sequence validation
+python -m experiments.run_gradient_descent    # Gradient descent demo + 3D loss surface
 ```
 
 ## Method
