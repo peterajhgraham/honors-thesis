@@ -32,7 +32,7 @@ Three reasons:
 
 **3. Inter-trial / inter-subject noise is structured, not random.** When you record from a real brain, the "noise" is other brain activity. It has temporal structure, it correlates across electrodes, and it changes slowly. A detector that handles white Gaussian noise gracefully can fall apart when the noise has actual statistics.
 
-This thesis tackles all three: pink noise for the spectrum problem, wavelet bursts for the non-stationarity, and a structured-noise regime (built from a harmonic basis with circular shifts) for the "noise has structure" problem.
+This thesis tackles all three: pink noise for the spectrum problem, wavelet bursts for the non-stationarity, and a structured-noise regime for the "noise has structure" problem. That last one is simulated too: nine sine waves from 0.5 to 30 Hz, shifted in time, plus a little white noise.
 
 ## What the n-gram-over-wavelets thing is doing
 
@@ -48,7 +48,7 @@ So instead, model the signal as a **sequence of discrete tokens**, where each to
 
 Each token, when "rendered," becomes a short Morlet wavelet - a Gaussian-windowed sinusoid at that band's characteristic frequency. The full signal is the concatenation (or overlap) of those bursts. That is the generative model.
 
-The sequence itself is sampled from an **n-gram model** whose transition matrix is drawn from a Dirichlet prior. Bigrams give first-order Markov dependence (the probability of gamma next depends on what just happened); higher-order n-grams give longer-range structure. You can crank the Dirichlet concentration to interpolate between near-deterministic sequences and uniform random ones.
+The sequence itself is sampled from an **n-gram model** whose transition matrix is drawn from a Dirichlet prior. Bigrams give first-order Markov dependence (the probability of gamma next depends on what just happened); higher-order n-grams give longer-range structure. The noise experiments themselves use uniformly random sequences, so that no band is favoured; the n-gram generators live in `src/sequences/`.
 
 Why this is interesting from an ML angle:
 
@@ -73,4 +73,4 @@ Then plot AUC vs. noise level per band per noise regime. This tells you, concret
 
 ## The headline
 
-EEG bands stay detectable across a surprisingly wide noise range *when you model the signal correctly* - as bursts indexed by structured sequences, not as stationary mixtures. The point of the thesis is partly the numbers, but mostly the framework: a clean, reproducible benchmark for time-frequency detection on a generative model that respects the actual statistics of neural oscillations.
+Which band you lose first depends on the *kind* of noise, not just on how much of it there is: white noise hides gamma first, pink noise hides delta first. The point of the thesis is partly the numbers, but mostly the framework: a clean, reproducible benchmark for time-frequency detection on a generative model that respects the actual statistics of neural oscillations.

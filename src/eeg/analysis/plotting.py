@@ -14,7 +14,6 @@ plot_auc_vs_noise             : AUC score vs noise level.
 plot_precision_vs_noise       : Precision vs noise level.
 visualize_sample_signals      : Clean vs noisy signal grid.
 create_beautiful_roc_curves   : ROC curves from real-EEG-noise experiments.
-create_beautiful_signal_examples : Signal visualisations with EEG-like noise.
 """
 
 import numpy as np

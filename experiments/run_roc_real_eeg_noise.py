@@ -1,7 +1,7 @@
 """
-Experiment: ROC Analysis with Real-EEG-Layered Noise
+Experiment: ROC Analysis with EEG-Like Noise
 
-Uses structured EEG-like noise (deterministic harmonic basis with
+No recorded EEG is used, despite the file name. Uses structured EEG-like noise (deterministic harmonic basis with
 circular shifting) to produce 100 distinct noise realisations per
 condition. A correlation-based template detector is evaluated to
 generate realistic ROC curves and AUC summaries.
@@ -21,7 +21,6 @@ from src.eeg.analysis.roc_real_eeg import (
 )
 from src.eeg.analysis.noise import generate_clean_eeg_noise
 from src.eeg.analysis.plotting import (
-    create_beautiful_signal_examples,
     create_beautiful_roc_curves,
     WAVE_COLORS,
 )

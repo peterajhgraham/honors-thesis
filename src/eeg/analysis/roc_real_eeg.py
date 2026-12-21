@@ -1,9 +1,9 @@
 """
-ROC Analysis with Real-EEG-Layered Noise
+ROC Analysis with EEG-Like Noise
 
 Extends the synthetic ROC analysis by replacing simple Gaussian or pink
-noise with structured noise derived from (or modelled after) real EEG
-recordings. A correlation-based template matching detector is used to
+noise with structured noise modelled after EEG: sine waves from 0.5 to
+30 Hz plus faint white noise. No recorded EEG is used. A correlation-based template matching detector is used to
 generate realistic ROC curves across a wide range of noise levels.
 
 Functions
