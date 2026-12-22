@@ -3,7 +3,7 @@ Experiment: One Detector, Three Kinds of Noise
 
 Runs the STFT band-power detector under white, pink and sine-based noise with
 everything else held fixed, so the three can be compared directly. Prints the
-AUC table and saves the two figures used in the README.
+AUC table and saves the first two figures in the README.
 """
 
 from pathlib import Path
