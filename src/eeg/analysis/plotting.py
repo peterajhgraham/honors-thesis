@@ -13,8 +13,7 @@ plot_roc_curves               : ROC subplots at selected noise levels.
 plot_auc_vs_noise             : AUC score vs noise level.
 plot_precision_vs_noise       : Precision vs noise level.
 visualize_sample_signals      : Clean vs noisy signal grid.
-create_beautiful_roc_curves   : ROC curves from real-EEG-noise experiments.
-create_beautiful_signal_examples : Signal visualisations with EEG-like noise.
+create_beautiful_roc_curves   : ROC curves from the sine-based (EEG-like) noise experiment.
 """
 
 import numpy as np
@@ -231,7 +230,7 @@ def visualize_sample_signals(frequencies, amplitudes, wave_names, noise_levels,
 
 
 def create_beautiful_roc_curves(results_df, wave_names, save_prefix="eeg"):
-    """Create ROC and AUC-vs-noise plots from a real-EEG-noise experiment."""
+    """Create ROC and AUC-vs-noise plots from the sine-based (EEG-like) noise experiment."""
     colors = WAVE_COLORS
 
     # ROC subplots

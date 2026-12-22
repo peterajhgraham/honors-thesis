@@ -1,171 +1,158 @@
-# EEG Frequency-Band Detection Under Noise
+# When does a brain rhythm disappear into the noise?
 
-Brown University Honors Thesis in Computational Neuroscience. Python 3.9+. MIT License.
+*Honors thesis in computational neuroscience, Brown University, 2025.*
 
-**Canonical EEG frequency bands remain reliably detectable under realistic noise regimes when the underlying signal is modeled as a sequence of time-localised Morlet wavelet bursts rather than as stationary band-limited oscillations.**
+An electrode on the scalp hears the brain's rhythms through a wall of noise. An
+algorithm that says "that was alpha" might be right, or might be reading patterns
+into static. With a real recording you can rarely tell, because nobody knows what
+the brain was truly doing.
 
-## Abstract
+So this thesis builds signals where the answer is known, buries them in noise, and
+measures the moment each rhythm is lost.
 
-This repository builds a controlled testbed for evaluating frequency-band detection in EEG-like signals. Synthetic signals are generated as sequences of Morlet-style wavelet bursts indexed by n-gram token sequences, then corrupted with three noise families - white Gaussian, pink (1/f), and structured noise modelled on real EEG - across twelve noise levels spanning four orders of magnitude. Detection is quantified via STFT band-power and template-correlation detectors, evaluated with full ROC curves, AUC, and precision metrics per canonical band (delta, theta, alpha, beta, gamma). The result is a reproducible benchmark for the brittleness of common time-frequency detectors and a generative model that captures the transient, event-like character of real neural oscillations.
+![Five simulated bursts, then the same signal buried in white noise](figures/signal.png)
 
-## Why This Matters
+Delta is still visible in the bottom trace. Gamma, between 7 and 10 seconds, is
+gone. Or is it only hidden from the eye?
 
-EEG analysis pipelines - and most ML models built on top of them - implicitly assume frequency-band power is a stable, slowly-varying feature. In practice neural oscillations are *bursty*: they appear as short-lived events embedded in coloured noise. Detecting them well is the prerequisite for almost every downstream task: BCI decoding, sleep staging, seizure prediction, cognitive workload estimation. This work asks the question quantitatively - *under what noise regime does each canonical band become undetectable?* - and provides a generative model (token sequences over wavelet bursts) that is closer to the statistics of cortical activity than the band-limited-noise priors used in most synthetic EEG benchmarks. More broadly, the n-gram-over-wavelets formulation is a small step toward treating neural recordings as discrete-token sequences with learnable temporal structure, a framing increasingly relevant to neural foundation models.
+## The answer depends on the noise
 
-## Repository Structure
+![Detection score by band, noise level and noise type](figures/detection.png)
 
-```
-honors-thesis/
-├── README.md                             # This file
-├── RESEARCH_CONTEXT.md                   # Plain-language ML-audience explainer
-├── honors_thesis_comp_neuro.pdf          # Full thesis document
-├── code.py                               # Original monolithic script (archived)
-├── requirements.txt                      # Python dependencies
-│
-├── src/                                  # Library modules
-│   ├── sequences/                        # Token-sequence generators (bigram, n-gram)
-│   ├── gradient_descent/                 # From-scratch gradient descent
-│   ├── visualization/                    # 3-D loss-surface visualisation
-│   └── eeg/
-│       ├── synthetic/                    # Multi-band sinusoidal + Morlet wavelet synthesis
-│       ├── decomposition/                # STFT and DWT decomposition
-│       └── analysis/                     # Noise generators, ROC analysis, plotting
-│
-└── experiments/                          # Runnable experiment scripts
-    ├── run_bigram.py
-    ├── run_gradient_descent.py
-    ├── run_eeg_synthetic.py
-    ├── run_roc_white_noise.py
-    ├── run_roc_pink_noise.py
-    └── run_roc_real_eeg_noise.py
-```
+Each number is a detection score (AUC). **1.00** means the detector always finds
+the rhythm. **0.50** means it is guessing.
 
-## Quickstart
+- **White noise hides gamma first.** It is spread evenly over all frequencies, so
+  the faint, fast rhythms drown first. At level 1, gamma scores 0.58 and delta 0.97.
+- **Pink noise hides delta first.** Its power sits at low frequencies, as it does in
+  real EEG. The order flips: delta falls to 0.66 while theta holds at 0.92.
+- **Sine-based noise leaves gaps.** Its nine tones stop at 30 Hz, so gamma, at 40,
+  sits in a quiet spot. Theta and alpha survive in the gaps between tones.
 
-Run these commands from the repository root:
+It is not only how much noise there is. It is *where* the noise sits.
+
+## Then, with real brains
+
+The noise above comes from formulas. A follow-up to the thesis swaps it for recorded
+EEG: [109 people](https://doi.org/10.13026/C28G6P) at rest, first with eyes open, then
+closed. It also swaps "noise level" for a unit that means the same everywhere. How many
+microvolts must a burst reach to score 0.90?
+
+![Burst size needed in each band, and predicted against measured sizes](figures/recorded.png)
+
+- **Slow rhythms need the biggest bursts.** Delta needs 14 microvolts and gamma 1.6,
+  because most of the power in real EEG sits at low frequencies.
+- **Closing your eyes hides alpha.** The resting brain makes alpha of its own, so a
+  burst has to be about half as large again to stand out. This held for 94% of people.
+- **You can know in advance.** The noise spectrum from one half of a recording predicts
+  the size needed in the other half, with a typical error of 13%.
+
+**Does the thesis hold up?** Its most striking result does: in EEG-like noise, gamma is
+the easiest band to find. In recorded EEG its lead is smaller. Scores at noise level 10:
+
+| Noise | Delta | Theta | Alpha | Beta | Gamma |
+|---|---|---|---|---|---|
+| Sine-based | 0.58 | 0.84 | 0.93 | 0.61 | **0.97** |
+| Recorded EEG | 0.61 | 0.68 | 0.67 | 0.70 | **0.76** |
+
+Recorded noise has no gaps to hide in, so theta and alpha lose their advantage.
+
+## How it works
+
+1. **Write a sentence in rhythms.** A random sequence picks one of the five bands
+   for each 3.3-second slot.
+2. **Turn it into a signal.** Every slot becomes a burst at that band's frequency,
+   swelling and fading like the short-lived rhythms seen in real recordings.
+3. **Bury it.** Add noise: white, pink, sine-based or recorded.
+4. **Look for each band.** A short-time Fourier transform measures the power in each
+   band over time.
+5. **Mark the answers.** The true sequence is known, so every detection can be
+   checked.
+
+| Band | Range | Test frequency | Often linked to |
+|---|---|---|---|
+| Delta | 0.5–4 Hz | 2 Hz | Deep sleep |
+| Theta | 4–8 Hz | 6 Hz | Drowsiness, memory |
+| Alpha | 8–12 Hz | 10 Hz | Relaxed, eyes closed |
+| Beta | 12–30 Hz | 20 Hz | Focus, movement |
+| Gamma | 30–100 Hz | 40 Hz | Attention, perception |
+
+## What to keep in mind
+
+- **The bursts are always simulated.** That is how the right answer is known, even when
+  the noise is recorded.
+- **Sine-based noise imitates EEG.** It is nine sine waves from 0.5 to 30 Hz plus a
+  little white noise. It contains no recording, even where a file name says `real_eeg`.
+  Only `run_recorded_eeg` uses recordings.
+- **The detector matters too.** The first chart measures band power. The section on
+  recorded EEG uses a second detector that knows the exact shape it is looking for. For
+  gamma in sine-based noise at level 10, that lifts the score from 0.55 to 0.97.
+- **So the microvolts are a best case.** A detector that has to guess the shape or the
+  timing needs a larger burst. Real gamma is also faint, and muscle activity overlaps it.
+
+## Run it
 
 ```bash
+git clone https://github.com/peterajhgraham/honors-thesis.git
+cd honors-thesis
 pip install -r requirements.txt
-
-python -m experiments.run_eeg_synthetic       # Generate + decompose a synthetic EEG signal
-python -m experiments.run_roc_white_noise     # ROC sweep under white Gaussian noise
-python -m experiments.run_roc_pink_noise      # ROC sweep under pink (1/f) noise
-python -m experiments.run_roc_real_eeg_noise  # ROC sweep with structured EEG-like noise
-python -m experiments.run_bigram              # Bigram sequence validation
-python -m experiments.run_gradient_descent    # Gradient descent demo + 3D loss surface
+python -m experiments.run_summary
 ```
 
-## Method
+That redraws the first two figures and prints the scores, in under a minute. The other
+experiments go deeper:
 
-### 1. Token sequences over canonical bands
+| Command | What you get |
+|---|---|
+| `python -m experiments.run_recorded_eeg` | The recorded-EEG results and figure. Downloads 270 MB once; add `10` to try ten people |
+| `python -m experiments.run_roc_white_noise` | Full ROC and precision curves in white noise, up to level 500 |
+| `python -m experiments.run_roc_pink_noise` | The same in pink noise |
+| `python -m experiments.run_roc_real_eeg_noise` | The second detector in sine-based noise |
+| `python -m experiments.run_eeg_synthetic` | One signal taken apart into its bands and rebuilt |
+| `python -m experiments.run_bigram` | A check that the sequence generator follows its own statistics |
+| `python -m experiments.run_gradient_descent` | Gradient descent from scratch, with a 3D loss surface |
 
-Tokens index the five canonical EEG bands. Sequences are drawn from n-gram models with transition matrices sampled from a Dirichlet prior, giving controlled temporal structure (see `src/sequences/`). This lets us decouple the *what* (which band is active) from the *when* (the temporal statistics of band switching).
+Most of these open their charts in windows. Without a display, put `MPLBACKEND=Agg` in
+front. To run the tests: `python -m unittest discover tests`.
 
-### 2. Morlet wavelet synthesis
+## Find your way around
 
-Each token emits a Gaussian-windowed sinusoidal burst at its band's characteristic frequency (`src/eeg/synthetic/wavelet_generation.py`). The resulting signal is a sum of time-localised oscillatory events - the same form used to model evoked oscillations and burst-like cortical activity - rather than a stationary mixture of band-limited sinusoids.
+| Path | What it holds |
+|---|---|
+| [`honors_thesis_comp_neuro.pdf`](honors_thesis_comp_neuro.pdf) | The thesis |
+| [`RESEARCH_CONTEXT.md`](RESEARCH_CONTEXT.md) | EEG explained for people who know machine learning |
+| `src/eeg/synthetic/` | Making the signals |
+| `src/eeg/analysis/` | Noise, detectors, scoring and plots |
+| `src/eeg/recordings.py` | Fetching and cleaning the recorded EEG |
+| `src/eeg/decomposition/` | Splitting a signal into bands |
+| `src/sequences/` | Sequence generators |
+| `experiments/` | One script per experiment |
+| `code.py` | The original single script, kept for the record (the only part that needs PyTorch) |
 
-### 3. Noise regimes
+## Data and further reading
 
-Three noise families (`src/eeg/analysis/noise.py`):
-- **White Gaussian** - flat-spectrum baseline.
-- **Pink (1/f^α)** - constructed by FFT filtering; matches the spectral slope of real EEG.
-- **Structured EEG-like** - a deterministic harmonic basis circularly shifted to yield 100+ reproducible noise realisations with realistic auto-correlation.
+The recordings are the *EEG Motor Movement/Imagery Dataset* from PhysioNet, shared under
+the Open Data Commons Attribution License. They are downloaded when needed, not stored here.
 
-### 4. Detection and evaluation
+- Schalk et al. (2004). *BCI2000: a general-purpose brain-computer interface (BCI)
+  system.* IEEE Transactions on Biomedical Engineering.
+- Goldberger et al. (2000). *PhysioBank, PhysioToolkit, and PhysioNet.* Circulation.
+- Tallon-Baudry & Bertrand (1999). *Oscillatory gamma activity in humans and its
+  role in object representation.* Trends in Cognitive Sciences.
+- Lotte et al. (2018). *A review of classification algorithms for EEG-based
+  brain–computer interfaces: a 10 year update.* Journal of Neural Engineering.
 
-Two detectors:
-- **STFT band-power** - invert STFT after zeroing bins outside each target band, then integrate power (`stft_decomposition.py`, `roc_analysis.py`).
-- **Template-correlation** - match against the wavelet template for each band (`roc_real_eeg.py`).
-
-Thresholds are swept to produce per-band ROC curves; we report AUC and precision across twelve noise levels per regime. DWT reconstruction (`dwt_decomposition.py`, Daubechies-4) is provided as an orthogonal time-frequency reference.
-
-## Module Reference
-
-### `src/sequences/` - Token sequence generation
-
-| File | Purpose |
-|------|---------|
-| `bigram.py` | Bigram (first-order Markov) sequences with Dirichlet-prior transition matrices; heatmap of empirical vs. theoretical transitions. |
-| `ngram.py` | Higher-order n-gram generation; both Dirichlet-sampled and uniform variants. |
-
-### `src/gradient_descent/` - From-scratch gradient descent
-
-| File | Purpose |
-|------|---------|
-| `gradient_descent.py` | Single-layer linear network `y = Wx`, analytic gradient `dL/dW = (y_pred − y_true) xᵀ`, no autodiff. |
-
-### `src/visualization/`
-
-| File | Purpose |
-|------|---------|
-| `surface_3d.py` | Interactive Plotly surface for `z = x² − y² + sin(3x)cos(3y)`. |
-
-### `src/eeg/synthetic/` - Signal generation
-
-| File | Purpose |
-|------|---------|
-| `signal_generation.py` | Multi-band sinusoidal EEG synthesis across delta/theta/alpha/beta/gamma with additive Gaussian noise. |
-| `wavelet_generation.py` | Morlet-style wavelet synthesis from token sequences; each token → Gaussian-windowed sinusoidal burst. |
-
-### `src/eeg/decomposition/` - Time-frequency decomposition
-
-| File | Purpose |
-|------|---------|
-| `stft_decomposition.py` | STFT band-pass via bin-zeroing + inverse STFT; spectrogram utility. |
-| `dwt_decomposition.py` | Multi-level DWT with Daubechies-4; perfect reconstruction. |
-
-### `src/eeg/analysis/` - Detection and evaluation
-
-| File | Purpose |
-|------|---------|
-| `noise.py` | White, pink (1/f^α), and structured EEG-like noise (100+ circularly shifted realisations). |
-| `roc_analysis.py` | STFT band-power ROC engine: signal + noise → STFT → band power → threshold sweep → per-band ROC/AUC/precision. |
-| `roc_real_eeg.py` | Correlation-based template detector with structured noise; signal-present/absent trials via circular shifts. |
-| `plotting.py` | Publication-quality plots; consistent palette (Δ blue, θ orange, α green, β red, γ purple). |
-
-## Canonical EEG Frequency Bands
-
-| Band  | Range | Associated activity |
-|-------|--------|---------------------|
-| Delta | 0.5–4 Hz | Deep sleep, unconscious processes |
-| Theta | 4–8 Hz | Drowsiness, light sleep, meditation |
-| Alpha | 8–12 Hz | Relaxed wakefulness, eyes closed |
-| Beta  | 12–30 Hz | Active thinking, focus |
-| Gamma | 30–100 Hz | Higher cognition, binding, perception |
-
-New to EEG? See [`RESEARCH_CONTEXT.md`](RESEARCH_CONTEXT.md) for a plain-language walkthrough of the bands, why detecting them under noise is hard, and what the n-gram-over-wavelets formulation is doing conceptually.
-
-## Detection Pipeline
-
-1. **Sequence** - token sequence over canonical bands (n-gram model).
-2. **Synthesis** - each token emits a Morlet wavelet burst at its band frequency.
-3. **Noise** - additive white, pink, or structured EEG-like noise at controlled SNR.
-4. **Decomposition** - STFT (or DWT) into the time-frequency domain.
-5. **Feature** - band power (STFT) or template correlation.
-6. **Threshold sweep** - produce ROC curve against ground-truth token locations.
-7. **Metrics** - per-band AUC and precision across noise levels.
-
-## Related Work
-
-- **Morlet wavelets for neural oscillations.** Tallon-Baudry & Bertrand (1999), *Oscillatory γ-band activity in humans and its role in object representation*, Trends in Cognitive Sciences - the canonical reference for Morlet wavelet analysis of transient oscillatory events in EEG/MEG, which motivates the burst-based generative model used here.
-- **ROC analysis in BCI.** Lotte, Bougrain, Cichocki, Clerc, Congedo, Rakotomamonjy & Yger (2018), *A review of classification algorithms for EEG-based brain–computer interfaces: a 10-year update*, J. Neural Engineering - surveys detection / classification metrics (including ROC/AUC) on EEG and frames the noise-robustness question this benchmark targets.
-- **Discrete token structure in neural sequences.** Vahidi et al. (2024), *Modeling neural activity with conditionally linear dynamical systems / discrete latent sequence models* (and the broader neural-foundation-model literature, e.g. Ye et al., *Neural Data Transformer*) - recent work treating spike and field recordings as token sequences with learnable temporal structure, the framing this thesis's n-gram-over-wavelets construction prefigures.
-
-## Citation
+## Cite
 
 ```bibtex
-@thesis{graham2024eeg,
+@thesis{graham2025testbed,
   author = {Graham, Peter Alexander},
-  title  = {EEG Signal Detection and ROC Analysis under Structured Noise},
+  title  = {Using Artificial Intelligence to Better Understand Natural Intelligence:
+            Developing a Synthetic EEG Testbed for Evaluating Brain State Detection Algorithms},
   school = {Brown University},
-  year   = {2024},
-  type   = {Honors Thesis, Computational Neuroscience}
+  year   = {2025},
+  type   = {Senior Honors Thesis}
 }
 ```
 
-## Author
-
-**Peter Alexander 捷虎 Graham** - Brown University - peter_graham@brown.edu
-
-Full thesis: [`honors_thesis_comp_neuro.pdf`](honors_thesis_comp_neuro.pdf)
+MIT License.
